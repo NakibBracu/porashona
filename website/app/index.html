@@ -36,6 +36,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bknum{font-size:22px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .renewbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-weight:600;color:inherit;cursor:pointer;background:var(--bg)}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent,var(--pri));font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.incbox{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.incbox p{margin:0;display:flex;gap:8px;font-size:14px;line-height:1.5}.incbox i{font-style:normal;font-weight:700;flex:none;width:16px}
+.incbox .ok{color:#1E8F63}.incbox .no{color:#D9443A}
 </style>
 </head>
 <body>
@@ -316,10 +319,10 @@ const add=(k,en,bn)=>{L.en[k]=en;L.bn[k]=bn};
 ['goal','Daily goal (min)','দৈনিক লক্ষ্য (মিনিট)'],['newPerDay','New cards per day, per deck','প্রতিদিন প্রতি ডেকে নতুন কার্ড'],
 ['sound','Play a sound when a session ends','সেশন শেষে শব্দ বাজবে'],['autoStart','Start the next session automatically','পরের সেশন স্বয়ংক্রিয়ভাবে শুরু হবে'],
 ['desktopApp','Desktop app','ডেস্কটপ অ্যাপ'],['install','Install as app','অ্যাপ হিসেবে ইনস্টল'],['openApp','Open app','অ্যাপ খুলুন'],
-['installHint','Install it from the Claude desktop app to get its own window, notifications, and a live timer in your menu bar or system tray.','Claude ডেস্কটপ অ্যাপ থেকে ইনস্টল করলে আলাদা উইন্ডো, নোটিফিকেশন এবং মেনু বার বা সিস্টেম ট্রে-তে লাইভ টাইমার পাবেন।'],
+['installHint','Get Porashona for Windows, Mac, Linux or Android at porashona-study.netlify.app for notifications and a live timer.','নোটিফিকেশন ও লাইভ টাইমারের জন্য porashona-study.netlify.app থেকে Windows, Mac, Linux বা Android-এর পড়াশোনা নিন।'],
 ['enableNotif','Turn on notifications & menu-bar timer','নোটিফিকেশন ও মেনু-বার টাইমার চালু করুন'],['notifOn','Notifications and menu-bar timer are on.','নোটিফিকেশন ও মেনু-বার টাইমার চালু আছে।'],
 ['notifDenied','Notifications are off for this app.','এই অ্যাপের নোটিফিকেশন বন্ধ।'],['managePerm','Manage permissions','অনুমতি পরিচালনা'],
-['data','Your data','আপনার ডেটা'],['synced','Saved to your Claude account, on every device you use.','আপনার Claude অ্যাকাউন্টে সংরক্ষিত, সব ডিভাইসে পাবেন।'],['localOnly','Saved inside the app on this device. Use cloud backup to keep a copy online.','এই ডিভাইসে অ্যাপের ভেতরে সংরক্ষিত। অনলাইনে কপি রাখতে ক্লাউড ব্যাকআপ ব্যবহার করুন।'],['connecting','Connecting…','সংযোগ হচ্ছে…'],
+['data','Your data','আপনার ডেটা'],['synced','Saved inside the app.','অ্যাপের ভেতরে সংরক্ষিত।'],['localOnly','Saved inside the app on this device. Use cloud backup to keep a copy online.','এই ডিভাইসে অ্যাপের ভেতরে সংরক্ষিত। অনলাইনে কপি রাখতে ক্লাউড ব্যাকআপ ব্যবহার করুন।'],['connecting','Connecting…','সংযোগ হচ্ছে…'],
 ['exportData','Copy backup','ব্যাকআপ কপি'],['importData','Restore backup','ব্যাকআপ ফেরত আনুন'],['importPh','Paste a backup here','এখানে ব্যাকআপ পেস্ট করুন'],
 ['importOk','Backup restored','ব্যাকআপ ফেরত আনা হয়েছে'],['importBad',"That doesn't look like a Porashona backup.",'এটি পড়াশোনা অ্যাপের ব্যাকআপ মনে হচ্ছে না।'],
 ['saveErr',"Couldn't save to your account; kept on this device.",'অ্যাকাউন্টে সংরক্ষণ করা যায়নি; এই ডিভাইসে রাখা হয়েছে।'],
@@ -591,7 +594,7 @@ function topicDetail(x){
   <div class="row"><button class="btn tom" data-act="focusTopic" data-id="${esc(x.id)}">${I.play} ${esc(t('startFocus'))}</button><button class="btn ghost" data-act="editTopic" data-id="${esc(x.id)}">${esc(t('edit'))}</button><button class="btn ghost" data-act="delTopic" data-id="${esc(x.id)}">${esc(t('delete'))}</button></div></div>
  <div class="row" style="margin-bottom:18px"><span class="chip">${esc(t('wk',{n:fmtMin(topicMins(x.id,Date.now()-7*864e5))}))}</span><span class="chip">${esc(t('total'))}: ${fmtMin(topicMins(x.id))}</span><span class="chip">${esc(t('filesN',{n:num(files.length)}))}</span></div>
  <div class="card"><div class="row between" style="margin-bottom:14px"><h2>${esc(t('files'))}</h2></div>
-  ${canUp()?`<div class="drop" id="drop"><span class="mini" id="upMsg">${esc(t('dropHint'))}</span><label class="btn">${esc(t('upload'))}<input type="file" id="fileIn" multiple accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden></label></div>`:`<p class="mini">${esc(t('filesUnavailable'))}</p>`}
+  ${canUp()?`<div class="drop" id="drop"><span class="mini" id="upMsg">${esc(t('dropHint'))}</span><label class="btn">${esc(t('upload'))}<input type="file" id="fileIn" multiple accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden></label></div>${CLOUD?`<p class="mini" style="margin:8px 0 0">${esc(t('filesLocal'))}</p>`:''}`:`<p class="mini">${esc(t('filesUnavailable'))}</p>`}
   ${files.length?`<div class="files" style="margin-top:14px">${files.map(f=>`<div class="file"><button class="open" data-act="viewFile" data-id="${esc(f.id)}" title="${esc(f.name)}"><div class="th">${f.type==='application/pdf'?I.pdf:`${fimg(f)}`}</div><div class="nm">${esc(f.name)}</div></button>${canUp()?`<button class="icon" aria-label="${esc(t('delete'))}" data-act="delFile" data-id="${esc(f.id)}">${I.x}</button>`:''}</div>`).join('')}</div>`:`<p class="mini" style="margin:14px 0 0">${esc(t('noFiles'))}</p>`}
  </div>
  <div class="card sect"><h2 style="margin-bottom:12px">${esc(t('notes'))}</h2><textarea id="tNotes" style="min-height:200px" placeholder="${esc(t('notesPh'))}">${esc(x.notes||'')}</textarea></div>`}
@@ -810,7 +813,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 ['st_folderSub','Works offline. Notes, PDFs, images and history are saved as your own files, with a daily backup.','অফলাইনে কাজ করে। নোট, PDF, ছবি ও ইতিহাস আপনার নিজের ফাইল হিসেবে সংরক্ষিত হয়, প্রতিদিন ব্যাকআপসহ।'],
 ['st_cloud','Inside the app','অ্যাপের ভেতরেই'],['st_cloudSub','Saved inside the app on this computer, without a folder you can see.','এই কম্পিউটারে অ্যাপের ভেতরেই সংরক্ষিত, আলাদা ফোল্ডার ছাড়া।'],
 ['allowFolder','Allow folder access','ফোল্ডার ব্যবহারের অনুমতি দিন'],['allowFolderSub','The app asks once for permission to read and write files. It only uses the folder you choose.','অ্যাপটি একবার ফাইল পড়া ও লেখার অনুমতি চাইবে। এটি শুধু আপনার বেছে নেওয়া ফোল্ডার ব্যবহার করে।'],
-['folderDenied',"Folder access isn't allowed. Turn it on in the app's permissions, or use your Claude account.",'ফোল্ডার ব্যবহারের অনুমতি নেই। অ্যাপের অনুমতিতে চালু করুন, অথবা Claude অ্যাকাউন্ট ব্যবহার করুন।'],
+['folderDenied',"Folder access isn't allowed. Turn it on in the app's permissions.",'ফোল্ডার ব্যবহারের অনুমতি নেই। অ্যাপের অনুমতিতে চালু করুন।'],
 ['up','Up','উপরে'],['thisPC','This PC','এই পিসি'],['pickDrive','Open a drive, then choose or create a folder.','একটি ড্রাইভ খুলুন, তারপর ফোল্ডার বেছে নিন বা তৈরি করুন।'],['home','Home','হোম'],['documents','Documents','ডকুমেন্টস'],['desktop','Desktop','ডেস্কটপ'],['downloads','Downloads','ডাউনলোডস'],
 ['newFolder','New folder name','নতুন ফোল্ডারের নাম'],['create','Create','তৈরি'],['willSave','Your data will be saved in','আপনার ডেটা সংরক্ষিত হবে'],['noSub','No folders here','এখানে কোনো ফোল্ডার নেই'],['cantRead',"Can't open this folder.",'এই ফোল্ডারটি খোলা যাচ্ছে না।'],
 ['desktopOnly','Saving to a folder is available in the installed desktop app.','ফোল্ডারে সংরক্ষণ শুধু ইনস্টল করা ডেস্কটপ অ্যাপে পাওয়া যায়।'],
@@ -832,8 +835,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 ['lvSSC','Class 9–10 (SSC)','শ্রেণি ৯–১০ (এসএসসি)'],['lvHSC','Class 11–12 (HSC)','শ্রেণি ১১–১২ (এইচএসসি)'],['pickMany','choose one or more','এক বা একাধিক বেছে নিন'],['resetApp','Reset app','অ্যাপ রিসেট'],
 ['resetAsk','Start fresh? This clears the app’s saved settings and data on this computer and signs you out. Files in your chosen folder are NOT deleted, so you can open that folder again later.','নতুন করে শুরু করবেন? এতে এই কম্পিউটারে অ্যাপের সংরক্ষিত সেটিংস ও ডেটা মুছে যাবে এবং সাইন আউট হবে। আপনার বেছে নেওয়া ফোল্ডারের ফাইল মুছবে না, পরে আবার সেই ফোল্ডার খুলতে পারবেন।'],['resetBtn','Reset','রিসেট'],
 ['look','Look','চেহারা'],['avatar','Avatar','অবতার'],['storage','Storage','সংরক্ষণ'],['savedFolder','Saved in your folder: {p}','আপনার ফোল্ডারে সংরক্ষিত: {p}'],
-['openFolderBtn','Open folder','ফোল্ডার খুলুন'],['changeFolder','Change folder','ফোল্ডার বদলান'],['useFolder','Save to a folder instead','বরং ফোল্ডারে সংরক্ষণ করুন'],['useCloud','Use my Claude account instead','বরং Claude অ্যাকাউন্ট ব্যবহার করুন'],
-['toCloudWarn',"Your data will be uploaded to your Claude account. Files stay in your folder and won't show on other devices.",'আপনার ডেটা Claude অ্যাকাউন্টে আপলোড হবে। ফাইলগুলো ফোল্ডারেই থাকবে, অন্য ডিভাইসে দেখা যাবে না।'],['switchBtn','Switch','বদলান'],
+['openFolderBtn','Open folder','ফোল্ডার খুলুন'],['changeFolder','Change folder','ফোল্ডার বদলান'],['useFolder','Save to a folder instead','বরং ফোল্ডারে সংরক্ষণ করুন'],['useCloud','Save inside the app instead','বরং অ্যাপের ভেতরে সংরক্ষণ করুন'],
+['toCloudWarn',"Your data will be saved inside the app. Files stay in your folder.",'আপনার ডেটা অ্যাপের ভেতরে সংরক্ষিত হবে। ফাইলগুলো ফোল্ডারেই থাকবে।'],['switchBtn','Switch','বদলান'],
 ['folderErr',"Couldn't write to your folder. Check that it still exists.",'ফোল্ডারে লেখা যায়নি। ফোল্ডারটি আছে কি না দেখুন।'],
 ['gateTitle','Open your Porashona folder','আপনার পড়াশোনা ফোল্ডার খুলুন'],['gateSub','The app needs your permission to read your data from {p}.','{p} থেকে আপনার ডেটা পড়তে অ্যাপটির অনুমতি দরকার।'],['gateBtn','Allow and open','অনুমতি দিন ও খুলুন'],
 ['movedTo','Data now saved in {p}','ডেটা এখন {p}-এ সংরক্ষিত'],['openDefault','Open in default app','ডিফল্ট অ্যাপে খুলুন'],['fileMissing','This file is missing from your folder.','ফাইলটি আপনার ফোল্ডারে নেই।'],
@@ -1178,7 +1181,14 @@ async function startup(){await initDesktop();syncClock(false);
 ['lastBackup','Last backup: {d}','শেষ ব্যাকআপ: {d}'],['noBackup','No backup yet','এখনো কোনো ব্যাকআপ নেই'],['backupNow','Back up now','এখনই ব্যাকআপ'],['restore','Restore from cloud','ক্লাউড থেকে ফিরিয়ে আনুন'],
 ['restoreAsk','Replace the data on this computer with your cloud backup from {d}?','এই কম্পিউটারের ডেটা {d} তারিখের ক্লাউড ব্যাকআপ দিয়ে বদলে দেবেন?'],
 ['restoreFound','A cloud backup from {d} was found. Restore it on this computer?','{d} তারিখের একটি ক্লাউড ব্যাকআপ পাওয়া গেছে। এই কম্পিউটারে ফিরিয়ে আনবেন?'],
-['restoreOk','Restored from your cloud backup','ক্লাউড ব্যাকআপ থেকে ফিরিয়ে আনা হয়েছে'],['restoreBtn','Restore','ফিরিয়ে আনুন'],
+['restoreOk','Restored from your cloud backup','ক্লাউড ব্যাকআপ থেকে ফিরিয়ে আনা হয়েছে'],
+['restoredT','Your study data is back','আপনার পড়াশোনার ডেটা ফিরে এসেছে'],
+['restoredP','Sessions, subjects, notes, syllabus, exams, tests, flashcards and settings are restored. PDFs and images are not part of cloud backup: copy them from your old Porashona folder (the "files" folder inside it) to this computer.','সেশন, বিষয়, নোট, সিলেবাস, পরীক্ষা, টেস্ট, ফ্ল্যাশকার্ড ও সেটিংস ফিরে এসেছে। PDF ও ছবি ক্লাউড ব্যাকআপে থাকে না: পুরোনো পড়াশোনা ফোল্ডারের ভেতরের "files" ফোল্ডার থেকে এই কম্পিউটারে কপি করুন।'],
+['incT','What cloud backup includes','ক্লাউড ব্যাকআপে কী থাকে'],
+['incYes','Included: sessions, subjects, notes, syllabus, exams, MCQ tests, flashcards and settings.','থাকে: সেশন, বিষয়, নোট, সিলেবাস, পরীক্ষা, MCQ টেস্ট, ফ্ল্যাশকার্ড ও সেটিংস।'],
+['incNo','Not included: PDFs and images. They stay only on this device, in your Porashona folder. To keep them safe, copy that folder to a USB drive or Google Drive now and then.','থাকে না: PDF ও ছবি। এগুলো শুধু এই ডিভাইসে, আপনার পড়াশোনা ফোল্ডারে থাকে। নিরাপদ রাখতে মাঝে মাঝে ফোল্ডারটি USB ড্রাইভ বা Google Drive-এ কপি করুন।'],
+['payNote','Cloud backup saves your study data. PDFs and images are not included.','ক্লাউড ব্যাকআপে আপনার পড়াশোনার ডেটা থাকে। PDF ও ছবি থাকে না।'],
+['filesLocal','Files are saved only in your folder on this computer. Cloud backup does not include them.','ফাইলগুলো শুধু এই কম্পিউটারে আপনার ফোল্ডারে থাকে। ক্লাউড ব্যাকআপে এগুলো থাকে না।'],['restoreBtn','Restore','ফিরিয়ে আনুন'],
 ['backedUp','Backed up to the cloud','ক্লাউডে ব্যাকআপ হয়েছে'],['backupFail','Cloud backup failed. It will try again later.','ক্লাউড ব্যাকআপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করবে।'],
 ['offline',"Can't reach the cloud. Check your internet connection.",'ক্লাউডে পৌঁছানো যাচ্ছে না। ইন্টারনেট সংযোগ দেখুন।'],
 ['getBackup','Get cloud backup','ক্লাউড ব্যাকআপ নিন'],['planMonth','1 month · ৳{n}','১ মাস · ৳{n}'],['planYear','1 year · ৳{n}','১ বছর · ৳{n}'],
@@ -1242,7 +1252,7 @@ async function cloudRestore(confirmFirst=true){let b;try{b=(await sb(`/rest/v1/b
  if(!b){toast(t('noBackup'));return}
  if(confirmFirst&&!await ask(t('restoreAsk',{d:fmtDT(b.updated_at)}),t('restoreBtn')))return;
  loadAll(b.data);if(isFolder())await writeFolder();else for(const n of allDocNames())save(n);
- applyTheme();applyLang();render();toast(t('restoreOk'))}
+ applyTheme();applyLang();render();toast(t('restoreOk'));if(D?.fs)modal(`<div style="display:grid;gap:12px"><h3 style="margin:0">${esc(t('restoredT'))}</h3><p style="margin:0">${esc(t('restoredP'))}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="c">${esc(t('close'))}</button></div></div>`).querySelector('[data-a=c]').onclick=closeModal;}
 async function afterSignIn(){await cloudLoad();if(CS.meta&&await ask(t('restoreFound',{d:fmtDT(CS.meta.updated_at)}),t('restoreBtn')))await cloudRestore(false)}
 const BKASH='01534897165';
 function cloudCard(){
@@ -1263,10 +1273,10 @@ function cloudCard(){
   <div class="row" style="gap:8px"><i class="dot" style="background:${paid?'var(--ok)':'var(--line)'};width:14px;height:14px"></i><b style="font-weight:600">${esc(paid?t('activeUntil',{d:fmtDate(CS.profile.paid_until,{day:'numeric',month:'long',year:'numeric'})}):t('inactive'))}</b></div>
   <span class="mini">${esc(CS.meta?t('lastBackup',{d:fmtDT(CS.meta.updated_at)}):t('noBackup'))}</span>
   <div class="row">${paid?`<button class="btn sm" data-act="cBackup">${esc(t('backupNow'))}</button>`:''}${CS.meta?`<button class="btn ghost sm" data-act="cRestore">${esc(t('restore'))}</button>`:''}</div>
-  <p class="mini" style="margin:0">${esc(t('whatsBacked'))}${paid?' '+esc(t('autoBackup')):''}</p>
+  <div class="incbox"><b>${esc(t('incT'))}</b><p><i class="ok">✓</i>${esc(t('incYes'))}</p><p><i class="no">✕</i>${esc(t('incNo'))}</p></div>${paid?`<p class="mini" style="margin:0">${esc(t('autoBackup'))}</p>`:''}
   ${CS.hasPin===false||CS.pinOpen?`<div class="card" style="display:grid;gap:10px;background:var(--soft);border-color:var(--pri)"><h3 style="margin:0">${esc(t(CS.hasPin?'pinChange':'pinSetT'))}</h3><p class="mini" style="margin:0">${esc(t('pinSetP'))}</p><div class="row" style="align-items:end"><label class="f grow">${esc(t('pin'))}<input type="password" id="pinNew" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" style="letter-spacing:6px;font-size:20px"></label><button class="btn" data-act="pinSave"${CS.busy?' disabled':''}>${esc(t('pinSave'))}</button></div></div>`:CS.hasPin?`<div class="row" style="gap:8px"><i class="dot" style="background:var(--ok);width:10px;height:10px"></i><span class="mini">${esc(t('pinIsSet'))}</span><button class="linkbtn" data-act="pinT">${esc(t('pinChange'))}</button></div>`:''}
   <div><button class="linkbtn" data-act="chPwT">${esc(t('chPw'))}</button>${CS.chOpen?`<div class="row" style="margin-top:10px;align-items:end"><label class="f grow">${esc(t('fpNew'))}<input type="password" id="chPw" autocomplete="new-password" minlength="6"></label><button class="btn ghost" data-act="chPw"${CS.busy?' disabled':''}>${esc(t('chPw'))}</button></div>`:''}</div>`;
- const payInner=`<p style="margin:0">${esc(t('payHow',{num:c.bkash_number}))}</p>
+ const payInner=`<p style="margin:0">${esc(t('payHow',{num:c.bkash_number}))}</p><p class="mini" style="margin:0"><b>${esc(t('payNote'))}</b></p>
   <div class="bkbox"><span class="bkbadge" aria-label="bKash">bKash</span><div class="grow"><div class="mini">${esc(t('bkNum'))}</div><div class="bknum">${esc(c.bkash_number)}</div></div><button class="btn ghost sm" data-act="cCopyNum" data-id="${esc(c.bkash_number)}">${esc(t('copyNum'))}</button></div>`;
  if(paid&&!CS.renewOpen)h+=`<button class="card renewbtn" data-act="renewT"><span class="bkbadge sm">bKash</span>${esc(t('renew'))}</button>`;
  else h+=(paid?`<div class="card" style="display:grid;gap:12px;background:var(--bg)"><button class="renewbtn" data-act="renewT" style="padding:0;border:0;background:none"><span class="bkbadge sm">bKash</span>${esc(t('renew'))}</button><div style="display:grid;gap:12px">`:`<div class="card" style="display:grid;gap:12px;background:var(--bg)"><h3 class="row" style="gap:10px;margin:0"><span class="bkbadge sm">bKash</span>${esc(t('getBackup'))}</h3>`)+payInner+`

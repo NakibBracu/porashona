@@ -115,3 +115,13 @@ if(tm){
   draw();
 }
 })();
+/* YouTube: load the player only when the visitor presses play */
+document.querySelectorAll('.yt[data-yt]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-yt')+'?autoplay=1&rel=0&playsinline=1';
+    f.title=b.getAttribute('aria-label')||'Video';
+    f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+    var w=document.createElement('div');w.className='yt';w.appendChild(f);b.replaceWith(w);
+  },{once:true});
+});
