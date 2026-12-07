@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://porashona.netlify.app/sitemap.xml

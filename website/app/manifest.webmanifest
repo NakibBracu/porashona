@@ -1,0 +1,34 @@
+{
+ "name": "Porashona Study Tracker",
+ "short_name": "Porashona",
+ "description": "Study tracker with Pomodoro timer, flashcards, syllabus, exams and MCQ practice, in English and Bangla.",
+ "lang": "en",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f5f5fa",
+ "theme_color": "#3236c4",
+ "categories": [
+  "education",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
