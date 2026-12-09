@@ -434,19 +434,30 @@ let nEnd=0,lnOk=false;
    desktop = a timer in the app's main process; Android = a scheduled notification on its own sound channel. */
 function nativeTimer(){const want=T.mode==='pomo'&&T.run?T.end:0;if(want===nEnd)return;nEnd=want;const body=T.phase==='focus'?t('focusDone'):t('breakDone');
  if(D?.timer){(want>Date.now()+500?D.timer.arm(want,body):D.timer.clear()).catch(()=>{})}
+ const PT=capP('PorashonaTimer');
+ if(PT){(want&&want>Date.now()+1000?PT.start({at:want,title:'Porashona',body,running:T.phase==='focus'?t('focusRunning'):t('breakRunning'),sound:!!S.settings.sound}):PT.cancel()).catch(()=>{});return}
  const LN=capP('LocalNotifications');if(!LN)return;
  LN.cancel({notifications:[{id:7001}]}).catch(()=>{}).finally(()=>{if(want&&want>Date.now()+1000)LN.schedule({notifications:[{id:7001,title:'Porashona',body,channelId:S.settings.sound?'porashona-timer':'porashona-timer-quiet',sound:S.settings.sound?'chime.wav':undefined,autoCancel:true,schedule:{at:new Date(want),allowWhileIdle:true}}]}).catch(()=>{})})}
-const nativeAlarm=()=>!!capP('LocalNotifications')&&lnOk;
+const nativeAlarm=()=>(!!capP('PorashonaTimer')||!!capP('LocalNotifications'))&&lnOk;
 async function initNativeAlarm(){const LN=capP('LocalNotifications');if(!LN)return;
  try{await LN.createChannel({id:'porashona-timer',name:'Timer',description:'Sound when a focus session or break ends',importance:5,visibility:1,sound:'chime.wav',vibration:true,lights:true})}catch{}
  try{await LN.createChannel({id:'porashona-timer-quiet',name:'Timer (silent)',description:'Used when sound is turned off in Porashona',importance:2,visibility:1,vibration:false})}catch{}
  try{lnOk=(await LN.checkPermissions()).display==='granted'}catch{}
+ const PT=capP('PorashonaTimer');if(PT){try{lnOk=!!(await PT.status()).notifications}catch{}}
  nEnd=-1;nativeTimer()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')capP('PorashonaTimer')?.status().then(r=>{lnOk=!!r.notifications}).catch(()=>{})});
+let notifAsked=false;
+async function ensureNotif(){const PT=capP('PorashonaTimer'),LN=capP('LocalNotifications');if(!PT&&!LN)return;
+ try{if(LN&&(await LN.checkPermissions()).display!=='granted')await LN.requestPermissions()}catch{}
+ let ok=lnOk;try{ok=PT?!!(await PT.status()).notifications:(await LN.checkPermissions()).display==='granted'}catch{}
+ if(ok!==lnOk){lnOk=ok;armChime()}
+ if(!ok&&PT&&!notifAsked){notifAsked=true;const el=modal(`<div style="display:grid;gap:12px"><h3 style="margin:0">${esc(t('notifT'))}</h3><p style="margin:0">${esc(t('notifP'))}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="c">${esc(t('notifLater'))}</button><button class="btn" data-a="o">${esc(t('notifOpen'))}</button></div></div>`);
+  el.querySelector('[data-a=c]').onclick=closeModal;el.querySelector('[data-a=o]').onclick=()=>{closeModal();PT.openSettings().catch(()=>{})}}}
 const keepT=()=>{try{localStorage.setItem(K+'timer',JSON.stringify(T))}catch{}nativeTimer()};
 const phaseLen=p=>(S.settings[p]||1)*60;
 const remaining=()=>T.run?Math.max(0,(T.end-Date.now())/1000):T.left;
 const watchSec=()=>T.acc+(T.run?(Date.now()-T.start)/1000:0);
-function tStart(){beepInit();askPerms();capP('LocalNotifications')?.requestPermissions().then(r=>{const ok=r?.display==='granted';if(ok!==lnOk){lnOk=ok;armChime()}}).catch(()=>{});if(T.mode==='pomo'){T.end=Date.now()+T.left*1000}else T.start=Date.now();if(!T.fs)T.fs=nowMs();T.run=true;keepT();armChime();render()}
+function tStart(){beepInit();askPerms();ensureNotif();if(T.mode==='pomo'){T.end=Date.now()+T.left*1000}else T.start=Date.now();if(!T.fs)T.fs=nowMs();T.run=true;keepT();armChime();render()}
 function tPause(){cancelChime();if(T.mode==='pomo')T.left=remaining();else{T.acc=watchSec()}T.run=false;keepT();render()}
 function tReset(){cancelChime();T.fs=0;T.run=false;T.left=phaseLen(T.phase);T.acc=0;keepT();render()}
 function tSave(){if(T.mode==='pomo'){if(T.phase==='focus'){const el=(phaseLen('focus')-remaining())/60;el>=1?(addLog(el,T.topic,'pomo',T.fs||nowMs()-el*6e4,nowMs()),toast(t('saved',{n:fmtMin(el)}))):toast(t('tooShort'))}tReset()}
@@ -1192,6 +1203,10 @@ async function startup(){await initDesktop();initNativeAlarm();syncClock(false);
 ['lastBackup','Last backup: {d}','শেষ ব্যাকআপ: {d}'],['noBackup','No backup yet','এখনো কোনো ব্যাকআপ নেই'],['backupNow','Back up now','এখনই ব্যাকআপ'],['restore','Restore from cloud','ক্লাউড থেকে ফিরিয়ে আনুন'],
 ['restoreAsk','Replace the data on this computer with your cloud backup from {d}?','এই কম্পিউটারের ডেটা {d} তারিখের ক্লাউড ব্যাকআপ দিয়ে বদলে দেবেন?'],
 ['restoreFound','A cloud backup from {d} was found. Restore it on this computer?','{d} তারিখের একটি ক্লাউড ব্যাকআপ পাওয়া গেছে। এই কম্পিউটারে ফিরিয়ে আনবেন?'],
+['focusRunning','Focus session in progress','ফোকাস সেশন চলছে'],['breakRunning','Break in progress','বিরতি চলছে'],
+['notifT','Allow notifications for the timer','টাইমারের জন্য নোটিফিকেশন চালু করুন'],
+['notifP','Notifications are turned off for Porashona, so the alarm can\'t ring when you are in another app or the screen is off. Turn them on in Settings.','পড়াশোনার নোটিফিকেশন বন্ধ আছে, তাই অন্য অ্যাপে থাকলে বা স্ক্রিন বন্ধ থাকলে অ্যালার্ম বাজতে পারবে না। সেটিংসে চালু করুন।'],
+['notifOpen','Open settings','সেটিংস খুলুন'],['notifLater','Not now','এখন না'],
 ['restoreOk','Restored from your cloud backup','ক্লাউড ব্যাকআপ থেকে ফিরিয়ে আনা হয়েছে'],
 ['restoredT','Your study data is back','আপনার পড়াশোনার ডেটা ফিরে এসেছে'],
 ['restoredP','Sessions, subjects, notes, syllabus, exams, tests, flashcards and settings are restored. PDFs and images are not part of cloud backup: copy them from your old Porashona folder (the "files" folder inside it) to this computer.','সেশন, বিষয়, নোট, সিলেবাস, পরীক্ষা, টেস্ট, ফ্ল্যাশকার্ড ও সেটিংস ফিরে এসেছে। PDF ও ছবি ক্লাউড ব্যাকআপে থাকে না: পুরোনো পড়াশোনা ফোল্ডারের ভেতরের "files" ফোল্ডার থেকে এই কম্পিউটারে কপি করুন।'],
