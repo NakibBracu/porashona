@@ -429,21 +429,31 @@ let GREfail=false;
 /* ---------- timer ---------- */
 let T={mode:'pomo',phase:'focus',run:false,end:0,left:DEF.focus*60,start:0,acc:0,cycle:0,topic:''};
 try{const v=JSON.parse(localStorage.getItem(K+'timer'));if(v)T={...T,...v}}catch{}
-let nEnd=0;
-function nativeTimer(){const LN=capP('LocalNotifications');if(!LN)return;const want=T.mode==='pomo'&&T.run?T.end:0;if(want===nEnd)return;nEnd=want;
- LN.cancel({notifications:[{id:7001}]}).catch(()=>{}).finally(()=>{if(want&&want>Date.now()+1000)LN.schedule({notifications:[{id:7001,title:'Porashona',body:T.phase==='focus'?t('focusDone'):t('breakDone'),schedule:{at:new Date(want),allowWhileIdle:true}}]}).catch(()=>{})})}
+let nEnd=0,lnOk=false;
+/* Alarms that still fire when the app is minimised or in the background:
+   desktop = a timer in the app's main process; Android = a scheduled notification on its own sound channel. */
+function nativeTimer(){const want=T.mode==='pomo'&&T.run?T.end:0;if(want===nEnd)return;nEnd=want;const body=T.phase==='focus'?t('focusDone'):t('breakDone');
+ if(D?.timer){(want>Date.now()+500?D.timer.arm(want,body):D.timer.clear()).catch(()=>{})}
+ const LN=capP('LocalNotifications');if(!LN)return;
+ LN.cancel({notifications:[{id:7001}]}).catch(()=>{}).finally(()=>{if(want&&want>Date.now()+1000)LN.schedule({notifications:[{id:7001,title:'Porashona',body,channelId:S.settings.sound?'porashona-timer':'porashona-timer-quiet',sound:S.settings.sound?'chime.wav':undefined,autoCancel:true,schedule:{at:new Date(want),allowWhileIdle:true}}]}).catch(()=>{})})}
+const nativeAlarm=()=>!!capP('LocalNotifications')&&lnOk;
+async function initNativeAlarm(){const LN=capP('LocalNotifications');if(!LN)return;
+ try{await LN.createChannel({id:'porashona-timer',name:'Timer',description:'Sound when a focus session or break ends',importance:5,visibility:1,sound:'chime.wav',vibration:true,lights:true})}catch{}
+ try{await LN.createChannel({id:'porashona-timer-quiet',name:'Timer (silent)',description:'Used when sound is turned off in Porashona',importance:2,visibility:1,vibration:false})}catch{}
+ try{lnOk=(await LN.checkPermissions()).display==='granted'}catch{}
+ nEnd=-1;nativeTimer()}
 const keepT=()=>{try{localStorage.setItem(K+'timer',JSON.stringify(T))}catch{}nativeTimer()};
 const phaseLen=p=>(S.settings[p]||1)*60;
 const remaining=()=>T.run?Math.max(0,(T.end-Date.now())/1000):T.left;
 const watchSec=()=>T.acc+(T.run?(Date.now()-T.start)/1000:0);
-function tStart(){beepInit();askPerms();capP('LocalNotifications')?.requestPermissions().catch(()=>{});if(T.mode==='pomo'){T.end=Date.now()+T.left*1000}else T.start=Date.now();if(!T.fs)T.fs=nowMs();T.run=true;keepT();armChime();render()}
+function tStart(){beepInit();askPerms();capP('LocalNotifications')?.requestPermissions().then(r=>{const ok=r?.display==='granted';if(ok!==lnOk){lnOk=ok;armChime()}}).catch(()=>{});if(T.mode==='pomo'){T.end=Date.now()+T.left*1000}else T.start=Date.now();if(!T.fs)T.fs=nowMs();T.run=true;keepT();armChime();render()}
 function tPause(){cancelChime();if(T.mode==='pomo')T.left=remaining();else{T.acc=watchSec()}T.run=false;keepT();render()}
 function tReset(){cancelChime();T.fs=0;T.run=false;T.left=phaseLen(T.phase);T.acc=0;keepT();render()}
 function tSave(){if(T.mode==='pomo'){if(T.phase==='focus'){const el=(phaseLen('focus')-remaining())/60;el>=1?(addLog(el,T.topic,'pomo',T.fs||nowMs()-el*6e4,nowMs()),toast(t('saved',{n:fmtMin(el)}))):toast(t('tooShort'))}tReset()}
  else{const m=watchSec()/60;m>=1?(addLog(m,T.topic,'watch',T.fs||nowMs()-m*6e4,nowMs()),toast(t('saved',{n:fmtMin(m)}))):toast(t('tooShort'));tReset()}}
 function setLen(m){m=Math.round(Number(m));if(!(m>=1&&m<=180))return;if(T.run){toast(t('switchRunning'));return}S.settings[T.phase]=m;save('settings');T.left=phaseLen(T.phase);keepT();render();toast(t('lenSet',{p:t('ph_'+T.phase),n:num(m)+' '+t('minutes').toLowerCase()}))}
 function setPhase(p){cancelChime();T.fs=0;T.phase=p;T.left=phaseLen(p);T.run=false;keepT()}
-function complete(){const rang=armedEnd&&armedEnd===T.end&&actx?.state==='running';armedEnd=0;sched=[];let msg;
+function complete(){const rang=nativeAlarm()||armedEnd&&armedEnd===T.end&&actx?.state==='running';armedEnd=0;sched=[];let msg;
  if(T.phase==='focus'){{const e=T.end+(nowMs()-Date.now());addLog(S.settings.focus,T.topic,'pomo',T.fs||e-S.settings.focus*6e4,e)}T.cycle++;msg=t('focusDone');setPhase(T.cycle%S.settings.every===0?'long':'short')}
  else{msg=t('breakDone');setPhase('focus')}
  notify(msg,rang);if(S.settings.autoStart){T.end=Date.now()+T.left*1000;T.run=true;armChime()}keepT();render()}
@@ -468,7 +478,7 @@ function makeWav(){const sr=22050,n=Math.floor(sr*2.8),b=new ArrayBuffer(44+n*2)
  return new Blob([b],{type:'audio/wav'})}
 function cancelChime(){for(const o of sched){try{o.stop();o.disconnect()}catch{}}sched=[];armedEnd=0}
 /* schedule the end-of-session chime inside the audio clock, so it rings on time even if the window is in the background */
-function armChime(){cancelChime();if(!S.settings.sound||!actx||T.mode!=='pomo'||!T.run)return;try{sched=chimeAt(actx.currentTime+Math.max(.05,remaining()));armedEnd=T.end}catch{}}
+function armChime(){cancelChime();if(!S.settings.sound||!actx||T.mode!=='pomo'||!T.run||nativeAlarm())return;try{sched=chimeAt(actx.currentTime+Math.max(.05,remaining()));armedEnd=T.end}catch{}}
 function beep(force){if(!S.settings.sound&&!force)return;
  if(actx&&actx.state==='running'){try{chimeAt(actx.currentTime+.05);return}catch{}}
  if(audioEl){try{audioEl.volume=vol();audioEl.currentTime=0;audioEl.play().catch(()=>{})}catch{}}}
@@ -482,6 +492,7 @@ function drawIcon(size=256,tray=false){const c=document.createElement('canvas');
 async function initDesktop(){const use=window.claude?.use;if(!use)return;D=await use('desktop').catch(()=>null);if(!D)return;
  if(D.window){D.app?.dock?.setIcon(drawIcon()).catch(()=>{});D.window.setOptions({width:1180,height:800,minWidth:380,minHeight:560}).catch(()=>{});
   try{const st=await D.permissions.state('menu-bar');if(st==='granted')initTray()}catch{}}
+ D.timer?.onDue(()=>{const r=remaining();r>0?setTimeout(tick,r*1000+40):tick();D.timer.ack().catch(()=>{})});nEnd=-1;nativeTimer();
  renderInstall();if(view==='prefs')render()}
 let lastTray='';
 async function initTray(){if(!D?.tray)return;try{if((await D.permissions.state('menu-bar'))!=='granted')return;trayOn=true;lastTray='';updateTray()}catch{}}
@@ -1151,7 +1162,7 @@ Object.assign(A,{
 });
 document.addEventListener('change',async e=>{if(e.target.id==='pPhoto'){const f=e.target.files[0];if(f)try{S.settings.photo=await resizePhoto(f);save('settings');render()}catch{}}});
 
-async function startup(){await initDesktop();syncClock(false);
+async function startup(){await initDesktop();initNativeAlarm();syncClock(false);
  if(D?.window&&store.mode==='folder'&&store.dir){let st='unavailable';for(let i=0;i<8&&st==='unavailable';i++){st=await folderPerm();if(st==='unavailable')await new Promise(r=>setTimeout(r,800))}
   if(st==='granted')await openFolder();else{showGate(st);return}}
  else await initCloud();
